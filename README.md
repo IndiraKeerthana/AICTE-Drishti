@@ -58,7 +58,7 @@ AICTE-Drishti automates preliminary institutional scrutiny, document authenticat
 ## 3. Project Directory Structure
 
 ```
-D:\VerifyAI\
+AICTE-Drishti/
 ├── backend\
 │   ├── app\
 │   │   ├── api\                  # REST API routes (health, applications, documents, findings, audit)
@@ -68,10 +68,10 @@ D:\VerifyAI\
 │   │   ├── config.py             # App settings and environment variables
 │   │   ├── database.py           # SQLite connection with WAL mode & foreign keys
 │   │   └── main.py               # FastAPI application with CORS & lifecycle
-│   ├── tests\                    # Complete test suite (6 tests passing)
+│   ├── tests\                    # Automated backend tests
 │   ├── requirements.txt          # Python dependencies
 │   ├── pytest.ini                # Pytest configuration
-│   └── .venv\                    # Local virtual environment
+│   └── .venv\                    # Local environment (create during setup)
 ├── frontend\
 │   ├── src\
 │   │   ├── components\           # React components (Sidebar, Header, Dashboard, Details, Upload, Findings, Actions, Audit)
@@ -98,12 +98,14 @@ D:\VerifyAI\
 
 ### Prerequisites
 - Python 3.11+ (Python 3.13 tested)
-- Node.js 18+ and npm (Node v24 tested)
+- Node.js 24 and npm (recommended for the current frontend dependencies)
+- Tesseract OCR installed separately if testing scanned-document OCR; configure its path as needed.
 
 ### 4.1 Running the Backend
 From the root directory:
 ```bash
 cd backend
+python -m venv .venv
 
 # 1. Activate virtual environment
 # Windows PowerShell:
@@ -113,7 +115,10 @@ cd backend
 # Linux/macOS:
 source .venv/bin/activate
 
-# 2. Run backend server
+# 2. Install backend dependencies
+python -m pip install -r requirements.txt
+
+# 3. Run backend server
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 The backend API will be available at:
@@ -125,6 +130,7 @@ The backend API will be available at:
 In a separate terminal window:
 ```bash
 cd frontend
+npm ci
 
 # Run frontend development server
 npm run dev
@@ -139,22 +145,25 @@ The frontend UI will be available at:
 AICTE-Drishti includes a pytest test suite covering the entire vertical slice:
 ```bash
 cd backend
-.\.venv\Scripts\pytest.exe -v
+python -m pytest -v
 ```
-**Test Results (All 55 Passed across 13 test suites)**:
-- `test_actions_audit.py`: Reviewer action audit trail & hash-chain verification ✅
-- `test_applications.py`: Application creation & management lifecycle ✅
-- `test_authority_verification_scenarios.py`: Multi-scenario mock issuing authority cross-checks ✅
-- `test_decision_gating.py`: P0 statutory approval eligibility and decision gating ✅
-- `test_detectors_demo.py`: Image pHash and document anomaly detectors ✅
-- `test_documents.py`: Document upload constraints and SHA-256 duplicate detection ✅
-- `test_health.py`: Application health and service readiness endpoints ✅
-- `test_integration_and_pipeline.py`: End-to-end scrutiny pipeline & officer action flow ✅
-- `test_ocr_document_parser.py`: PyMuPDF and Tesseract scanned-PDF OCR fallbacks ✅
-- `test_officer_alerts_workflow.py`: Deficiency and alert lifecycle management ✅
-- `test_qr_and_authenticity.py`: In-memory PDF QR decoding, URL parameter parsing & authenticity checks ✅
-- `test_verification.py`: Ground-truth intake reconciliation ✅
-- `test_workflow_and_rbac.py`: RBAC permissions & final decision state-locking ✅
+**Selected test suites in the repository:**
+- `test_actions_audit.py`: Reviewer action audit trail & hash-chain verification
+- `test_applications.py`: Application creation & management lifecycle
+- `test_authority_verification_scenarios.py`: Multi-scenario mock issuing authority cross-checks
+- `test_decision_gating.py`: P0 statutory approval eligibility and decision gating
+- `test_detectors_demo.py`: Image pHash and document anomaly detectors
+- `test_documents.py`: Document upload constraints and SHA-256 duplicate detection
+- `test_health.py`: Application health and service readiness endpoints
+- `test_integration_and_pipeline.py`: End-to-end scrutiny pipeline & officer action flow
+- `test_ocr_document_parser.py`: PyMuPDF and Tesseract scanned-PDF OCR fallbacks
+- `test_officer_alerts_workflow.py`: Deficiency and alert lifecycle management
+- `test_qr_and_authenticity.py`: In-memory PDF QR decoding, URL parameter parsing & authenticity checks
+- `test_verification.py`: Ground-truth intake reconciliation
+- `test_workflow_and_rbac.py`: RBAC permissions & final decision state-locking
+
+
+Use the test command above to obtain the current test count and result. The suite was not executed during this documentation cross-check.
 
 ---
 
