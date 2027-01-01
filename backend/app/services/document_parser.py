@@ -155,7 +155,11 @@ def extract_document_content(
             # Check if native extracted text is essentially empty across all pages (excluding page break delimiters)
             all_native_text = "".join(pages_text)
             non_ws_chars = re.sub(r"\s+", "", all_native_text)
-            if len(non_ws_chars) < 30:
+            # Short native text can still contain genuine regulatory data.
+            # Preserve verified PDF coordinates instead of discarding them during OCR.
+            native_evidence = any(field.get("bounding_box") for field in extracted_fields)
+            all_pages_have_text = bool(pages_text) and all(text.strip() for text in pages_text)
+            if len(non_ws_chars) < 30 and not (native_evidence and all_pages_have_text):
                 ocr_needed = True
 
                 if not is_tess_avail:
@@ -172,8 +176,12 @@ def extract_document_content(
                     ocr_errors = []
                     ocr_performed = True
 
-                    # Clear any sparse fields from native pass
-                    extracted_fields.clear()
+                    # Keep native fields and their real PDF bounding boxes.
+                    # OCR may add missing fields but must not overwrite a matching native field.
+                    native_field_keys = {
+                        (field["page_number"], field["field_key"], field["normalized_value"])
+                        for field in extracted_fields
+                    }
 
                     for page_idx in range(num_pages_to_ocr):
                         try:
@@ -183,7 +191,13 @@ def extract_document_content(
                             ocr_page_text = pytesseract.image_to_string(img, timeout=ocr_timeout_sec) or ""
                             ocr_pages_text.append(ocr_page_text)
                             if ocr_page_text.strip():
-                                _extract_fields_from_page(ocr_page_text, page_idx + 1, extracted_fields, method="OCR_TESSERACT")
+                                ocr_fields = []
+                                _extract_fields_from_page(ocr_page_text, page_idx + 1, ocr_fields, method="OCR_TESSERACT")
+                                extracted_fields.extend(
+                                    field for field in ocr_fields
+                                    if (field["page_number"], field["field_key"], field["normalized_value"])
+                                    not in native_field_keys
+                                )
                         except Exception as ocr_err:
                             ocr_errors.append(f"Page {page_idx + 1}: {str(ocr_err)}")
 
@@ -275,7 +289,7 @@ def _extract_fields_from_page(text: str, page_num: int, fields_list: list[dict],
         return
 
     def _find_bbox(search_term: str):
-        if not page_obj or not search_term or not hasattr(page_obj, "search_for"):
+        if page_obj is None or not search_term or not hasattr(page_obj, "search_for"):
             return None
         try:
             rects = page_obj.search_for(search_term)
